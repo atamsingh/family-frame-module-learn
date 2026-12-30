@@ -1,23 +1,24 @@
 {
   "id": "learn",
   "name": "Learn",
-  "description": "Big pictures for small children. Tap one to watch it move and hear its name, in English or Punjabi. About 12 cards at a time, and the ones nobody opens make room for new ones.",
-  "version": "1.1.0",
+  "description": "Animals, birds, food, clothes and the rooms of a home, for small children. Tap a group and its videos play one after another, over the whole screen. Hear every word in English or Punjabi.",
+  "version": "2.0.0",
   "contract": 1,
   "views": [
-    { "id": "cards", "sizes": ["6x6", "12x6", "12x10", "6x4", "4x4", "3x4", "2x2", "12x2"], "min": "2x2", "max": "21x20" },
+    { "id": "cards", "sizes": ["6x6", "6x8", "12x4", "12x10", "6x4", "4x4", "2x2", "12x2"], "min": "2x2", "max": "21x20" },
     { "id": "page", "sizes": ["full"] }
   ],
   "settings": [
     {
-      "id": "age", "label": "Age", "type": "choice", "default": "2", "hint": "Each tile has its own, so two children can each have one.",
+      "id": "age", "label": "Age", "type": "choice", "default": "all", "hint": "Pick one to leave out what isn't for it. Each tile has its own.",
       "options": [
+        { "value": "all", "label": "All ages" },
         { "value": "1", "label": "1 year" }, { "value": "2", "label": "2 years" }, { "value": "3", "label": "3 years" },
         { "value": "4", "label": "4 years" }, { "value": "5", "label": "5 years" }, { "value": "6", "label": "6 years" },
         { "value": "7", "label": "7 years" }, { "value": "8", "label": "8 years" }, { "value": "9", "label": "9 years" },
         { "value": "10", "label": "10 years" }, { "value": "11", "label": "11 years" }, { "value": "12", "label": "12 years" }
       ]
     },
-    { "id": "language", "label": "Language", "type": "lookup", "from": "languages", "hint": "English until you pick another." }
+    { "id": "language", "label": "Language", "type": "lookup", "from": "languages", "hint": "What it starts with. The button over the videos changes it on that screen." }
   ]
 }

@@ -1,130 +1,128 @@
 # Learn, for Family Frame
 
-Big pictures for small children, on the family's wall. Tap one and it comes to life: the cow moos, the teddy puts on its
-socks, and a voice says the word. In English or Punjabi, for children from 1 to 6.
+Short videos for small children, on the family's wall. Tap Animals and the cow moos, tap Clothes and the teddy puts on its
+socks, one after another, over the whole screen. A voice says each word, in English or Punjabi.
 
-![A tall page with a video of a cow, its name in big letters, and four round buttons under it](docs/page.jpg)
+![A cow over the whole screen of a tall wall, with round buttons along the top and the word in big letters. Next to it a wide wall, with a bird in Punjabi](docs/player.jpg)
 
 For [Family Frame](https://github.com/atamsingh/family-frame). The videos come from the
-[Learn library](https://github.com/atamsingh/family-frame-learn-library): 82 cards in animals, birds, food, clothes and four
-rooms of a home. The videos, pictures and voices were made with AI.
+[Learn library](https://github.com/atamsingh/family-frame-learn-library): 82 cards in eight groups, for children from 1 to 6.
+The videos, pictures and voices were made with AI.
 
 ## Add it
 
-In your frame, open Settings, Modules, Add a module, and paste the name of this repo. Then choose for each tile:
+In your frame, open Settings, Modules, Add a module, and paste the name of this repo. You can change two things on each tile:
 
 | | |
 |---|---|
-| **Age** | 1 to 12. The tile shows cards that suit it |
-| **Language** | English, Punjabi, and whatever the library adds later. A card without a word in your language uses the English one |
-
-Two children? Add two tiles, each with its own age and language.
+| **Age** | All ages, or 1 to 12 to leave out what isn't for your child. A group with nothing for that age isn't there |
+| **Language** | What it starts with. English until you pick another |
 
 ## What your child can do
 
-- **Tap a picture** to play it. When it ends, the next one starts by itself.
-- **The big round buttons** go one back or one on. Tapping the video does nothing, so little fingers can't skip by accident.
-- **The arrows in a circle** stay on this one, over and over.
-- **The speaker** turns the sound off or on. This screen remembers it.
-- **All pictures**, or the icon on the bar, shows all of them to choose from.
+- **Tap a picture** to play that group. It starts somewhere else each time, and goes on by itself.
+- **The arrows** go one back or one on. Tapping the video does nothing, so little fingers can't skip by accident.
+- **Pause** stays on this one, over and over. Good for a favourite. Press again to go on.
+- **The cross** goes back to the groups, and from there to the wall.
 
-After about five minutes without a touch, the wall comes back.
+And for you, at the top left:
 
-![Twelve pictures to choose from, most with Punjabi names](docs/all-pictures.jpg)
+- **The speaker** turns the sound off and on, also in the middle of a video. White with a cross is off. This screen remembers it.
+- **EN or ਪੰ** changes the language, and says the word again. This screen remembers that too, until you change the tile's Language
+  setting: then the setting counts again. Food has no Punjabi yet, so the button isn't there.
 
-## Which cards you see
+After five minutes without a touch, the wall comes back.
 
-- **About 12 at a time**, picked at random for the age.
-- **A card that nobody opens for 7 days makes room for a new one**, first of all one that was never here. Cards your child
-  likes stay for as long as they're opened. One that only came by because the last one ended doesn't count as opened. With
-  the round buttons it counts once it has been on for three seconds.
-- **Nothing is made for children over 6 yet.** From 7, you get the cards closest to that age, and the tile says so. When the
-  library gets cards for that age, they appear by themselves.
+![All eight groups: Animals, Birds, Food, Clothes, Kitchen, Living room, Bedroom and Around the house, with their names in Punjabi](docs/groups.jpg)
+
+**Nothing is made for children over 6 yet.** From 7, you get the cards closest to that age, and Learn says so. New groups and cards
+appear by themselves when the library gets them.
 
 ## Internet and space
 
-- **Each screen downloads its own cards once**, about 50 MB for an age, and keeps them. After that they play without
-  internet. New cards come only when old ones leave: at most 12 a week for each age. That's also true for a phone or computer
-  that shows the wall for longer than a minute.
-- **They go straight from the library to the screen**, not through your frame.
-- **Without internet**, what's on the screen keeps playing and nothing is thrown away. A brand new screen shows eight
-  pictures that come with the module, until it can reach the library.
-- **If the screen is full**, it stops downloading ahead for a day, and fetches a video when someone opens it.
+- **Only the groups you open are downloaded**, 16 to 73 MB each, the next video first. All eight are 320 MB. Before that, a screen only gets the
+  covers, 3 MB.
+- **An open group is kept on that screen**, and then plays without internet.
+- **It goes after 30 days without anyone opening it.** All of them together take at most 500 MB: when there's more, the one opened longest ago
+  goes first.
+- **They go straight from the library to the screen**, not through your frame. Every screen keeps its own.
+- **If the screen is full**, older groups make room. If that isn't enough, it only fetches what's playing and the one after it, and tries again
+  a day later.
 - **If you remove Learn**, the frame clears all of it. Only on a frame with a plain `http://` address that isn't
   `localhost`, the files stay until you clear that site's data in the browser.
 
 ## Every size and theme
 
-Drag a tile to any size from 2 x 2 to 21 x 20. A small one has one picture, a low one a row and a narrow one a column, and from about
-12 x 8 all 12 are there. Cards that don't fit get their turn: one picture changes every 40 seconds. Small pictures come without
-their word.
+Drag a tile to any size from 2 x 2 to 21 x 20. From about 6 x 6 or 12 x 4 all eight groups are there. When they don't fit, one changes every
+40 seconds, and the button with four squares shows all of them. The smallest tiles don't have that button: tap the picture, then the cross.
 
 ![The tile in some of its sizes](docs/views.jpg)
 
-<img src="docs/themes.jpg" width="300" alt="The tile in every theme">
+![The tile in every theme](docs/themes.jpg)
+
+## Coming from version 1
+
+- **There are groups now**, instead of 12 cards that changed every week. All cards are there, all the time.
+- **A tile where you never changed the age now shows all ages.** It was 2 years before. If you want that back, pick 2 years.
+- **What's on your screen stays**, and so does whether the sound was off.
 
 ---
 
 ## For developers
 
-No build step and nothing to install. `views.js` draws everything and does the choosing; `server.js` only answers which
-languages there are.
+No build step and nothing to install. `views.js` draws everything; `server.js` only answers which languages there are.
 
 ```bash
 node --test
 ```
 
-### Where things are remembered, and why
+### Where things are remembered
 
-What's kept and when it was tapped is written on **the screen**, next to the files, not in the frame's `store`. It describes
-those files, and every screen has its own: a tablet that was off for a month has other cards than the wall in the kitchen.
-If the browser throws the files away, the notes go with them and the screen starts afresh, instead of believing in files
-that aren't there.
+On **the screen**, next to the files, not in the frame's `store`: when each group was opened, the library as it was last read, the sound and the
+language. If the browser throws the files away, the notes go with them, so nobody believes in files that aren't there.
 
 | Where | When |
 |---|---|
 | The browser's cache, `module:learn:cards` | On `https` and `localhost`. The frame clears it when the module is removed |
 | A database in the browser, with the same name | On a plain `http` address, which has no cache |
-| Memory, 24 MB at most | When neither works. Then nothing is fetched ahead, only what's opened |
+| Memory, 24 MB at most | When neither works. Then only the next video is fetched ahead |
 
-There is one set of notes for the whole screen, with a set of cards for each age. Tiles with the same age share a set, and
-all sets share files. A file goes when no set needs it, and a set goes when no tile has asked for it in 7 days. Windows wait
-for each other with `navigator.locks`, or with a note in the database where there are no locks, so a file is fetched once.
+Windows wait for each other with `navigator.locks`, or with a note in the database where there are no locks, so a file is fetched once.
 
 ### Choosing
 
-These are plain functions at the top of `views.js`, with the time and chance passed in: `fitting`, `settle`, `swap`,
-`tapped`, `advance` and `wanted`.
+Plain functions at the top of `views.js`: `groupsFor`, `speaks`, `tidy`, `dropOldest`, `wanted` and `layout`.
 
-- **Few cards.** With fewer than 8 for an age, the closest ages help out. With 12 or fewer in all, nothing is swapped. A card that
-  left comes back after 7 days at the earliest, so a small set doesn't go round and download all the time.
-- **Swapping is one at a time**, and only after the library was read a moment ago. Losing the internet halfway leaves at most one
-  card without its video. Nothing is swapped while a page is open.
-- **The clock.** A screen can think it's 1970, or 2040, until it's online. So the notes have a clock of their own that only
-  goes forward. It follows the screen's, waits a day before it believes that it's earlier, and counts a jump of more than 30
-  days as one day.
-- **Trying out ages in Settings**, or a quick look at the wall on a phone, costs a few pictures. Nothing is
-  fetched for a tile that's there for less than a second, as while dragging it to another size. The videos wait until a tile has
-  been there with the same age for a minute. One that's opened doesn't wait.
+- **The language.** The switch saves the language and what the setting was at that moment. A page with the same setting starts with that language. With
+  another setting, the choice is forgotten. So two tiles with different languages each start with their own.
+- **Another language** in the library is one more stop on the switch. On a cover, English has the setting's language next to it, or else the first
+  other one there is.
+- **The clock** can be wrong until a screen is online. So nothing is too old until just after the library was read over a secure connection,
+  which only works when the clock is about right.
+- **`rev`** is part of each file's address, so a clip that changed is a new file. A cover has none yet: give a new cover a new name, or its set a `rev`.
+- **A file that fails** is left alone for 1 minute, then 4, 16 and so on, up to a day.
 
 ### Playing
 
-- One `<video>` and one voice, which let go of their file with every card. A file that isn't here yet is downloaded whole and then
-  played, not streamed, so it crosses the network once. Meanwhile there's the picture and the word.
-- The word starts when the video really starts, with the video at 20%. Where a page can't set the volume, as on an iPhone,
-  the video is silent for that second. Nothing is said over a video that sings the word itself.
+- One `<video>` and one voice, which let go of their file with every card. A file is downloaded whole and then played, so it crosses the
+  network once. Until it's here there's the picture and the word.
+- `frame.fillScreen` gives the page the whole screen. A frame from before that shows the video in the page.
+- The videos are 9 by 16. A screen up to 7 by 10 is filled, and a wider one has all of the video in the middle, over the same picture blurred.
+- The word starts when the video really starts, with the video at 20%. Where a page can't set the volume, as on an iPhone, the video is silent for
+  that second. Nothing is said over a video that sings the word itself.
+- With the sound off, everything plays muted, so turning it on works halfway.
 - If the browser refuses sound, the video plays without it, and any tap turns it on.
-- `rev` is part of each file's address, so a clip that changed is a new file.
-- A file that fails is left alone for 1 minute, then 4, 16 and so on, up to a day.
 - Drawn again in the middle of a video, when the screen turns, the page goes on where it was.
 
-### Laying out a tile
+### Covers and letters
 
-`pictures` decides how many rows and columns fit: first pictures of 2.5 cells or more, then as many as there's room for, never with an empty
-place. It counts with what's really there, so a note or wide gaps make a difference. `caption` makes the word fit, or leaves it out.
+`layout` decides how many covers are in each row: about 4 by 3, easy to hit, then as many as there's room for. A row can have one fewer, never an empty
+place. The names on a tile are all the same size, as large as fits, and follow the tile's Text size.
+
+`views.js` has Punjabi letters inside (18 KB), so they look the same on a screen that has none: Mukta Mahee Bold by Ek Type, only its Gurmukhi. Its
+licence is in [font-license.txt](font-license.txt).
 
 ### The pictures here
 
-The module has eight small stills from the library inside (110 KB), for choosing a size, for a new screen without internet, and
-for these pictures. `npm run pictures` in the frame's repo makes `views.png`, `page.png` and `themes.png`. With photos they're
-17 MB, so they're saved here as smaller JPEGs. `all-pictures.jpg` is a screenshot of a real page.
+The module has the eight covers inside (190 KB), for choosing a size, for a new screen without internet, and for these pictures.
+`npm run pictures` in the frame's repo makes `views.png`, saved here as a smaller JPEG. The others are screenshots of a real frame.
