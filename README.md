@@ -23,7 +23,7 @@ In your frame, open Settings, Modules, Add a module, and paste the name of this 
 - **Tap a picture** to play that group. It starts somewhere else each time, and goes on by itself.
 - **The arrows** go one back or one on. Tapping the video does nothing, so little fingers can't skip by accident.
 - **Pause** stays on this one, over and over. Good for a favourite. Press again to go on.
-- **The cross** goes back to the groups, and from there to the wall.
+- **The cross** goes back to the groups, and from there out of Learn: to the wall, or to the home page on a phone.
 
 And for you, at the top left:
 
@@ -31,7 +31,7 @@ And for you, at the top left:
 - **EN or ਪੰ** changes the language, and says the word again. This screen remembers that too, until you change the tile's Language
   setting: then the setting counts again. Food has no Punjabi yet, so the button isn't there.
 
-After five minutes without a touch, the wall comes back.
+After five minutes without a touch, a group closes by itself, and the wall or the home page comes back.
 
 ![All eight groups: Animals, Birds, Food, Clothes, Kitchen, Living room, Bedroom and Around the house, with their names in Punjabi](docs/groups.jpg)
 

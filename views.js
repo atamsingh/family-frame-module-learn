@@ -683,7 +683,7 @@ let paused = null;
 function page(el, frame, { age, language: setting }, stops) {
   el.innerHTML = `<style>${css}</style><div class="page">
     <div class="groups" hidden>
-      <div class="top"><h1>Learn</h1><p class="note"></p><button class="round home" aria-label="Back to the wall">${icons.out}</button></div>
+      <div class="top"><h1>Learn</h1><p class="note"></p><button class="round home" aria-label="Back">${icons.out}</button></div>
       <div class="covers"></div>
     </div>
     <div class="player" hidden>
