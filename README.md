@@ -55,7 +55,11 @@ After about five minutes without a touch, the wall comes back.
 
 ## Every size and theme
 
-![The tile in all its sizes](docs/views.jpg)
+Drag a tile to any size from 2 x 2 to 21 x 20. A small one has one picture, a low one a row and a narrow one a column, and from about
+12 x 8 all 12 are there. Cards that don't fit get their turn: one picture changes every 40 seconds. Small pictures come without
+their word.
+
+![The tile in some of its sizes](docs/views.jpg)
 
 <img src="docs/themes.jpg" width="300" alt="The tile in every theme">
 
@@ -99,8 +103,9 @@ These are plain functions at the top of `views.js`, with the time and chance pas
 - **The clock.** A screen can think it's 1970, or 2040, until it's online. So the notes have a clock of their own that only
   goes forward. It follows the screen's, waits a day before it believes that it's earlier, and counts a jump of more than 30
   days as one day.
-- **Trying out ages in Settings**, or a quick look at the wall on a phone, costs a few pictures. The videos wait until a tile
-  has been there with the same age for a minute. One that's opened doesn't wait.
+- **Trying out ages in Settings**, or a quick look at the wall on a phone, costs a few pictures. Nothing is
+  fetched for a tile that's there for less than a second, as while dragging it to another size. The videos wait until a tile has
+  been there with the same age for a minute. One that's opened doesn't wait.
 
 ### Playing
 
@@ -112,6 +117,11 @@ These are plain functions at the top of `views.js`, with the time and chance pas
 - `rev` is part of each file's address, so a clip that changed is a new file.
 - A file that fails is left alone for 1 minute, then 4, 16 and so on, up to a day.
 - Drawn again in the middle of a video, when the screen turns, the page goes on where it was.
+
+### Laying out a tile
+
+`pictures` decides how many rows and columns fit: first pictures of 2.5 cells or more, then as many as there's room for, never with an empty
+place. It counts with what's really there, so a note or wide gaps make a difference. `caption` makes the word fit, or leaves it out.
 
 ### The pictures here
 

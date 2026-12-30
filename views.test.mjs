@@ -1,7 +1,7 @@
 // Choosing, keeping and throwing away, with a clock and chance that we decide. Run with: node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COUNT, KEEP, LIBRARY, advance, arrange, blank, fitting, settle, swap, tapped, understand, wanted, wordFor } from "./views.js";
+import { COUNT, KEEP, LIBRARY, advance, arrange, blank, fitting, pictures, settle, swap, tapped, understand, wanted, wordFor } from "./views.js";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2027, 0, 1);
@@ -254,4 +254,34 @@ test("cards are laid out as big as they can be", () => {
   assert.deepEqual(arrange(12, 12, 18), { cols: 3, rows: 4 });
   assert.deepEqual(arrange(12, 20, 9), { cols: 6, rows: 2 });
   assert.deepEqual(arrange(1, 5, 5), { cols: 1, rows: 1 });
+});
+
+test("a tile of any size has pictures that are easy to hit, no empty places, and no odd shapes", () => {
+  for (let w = 2; w <= 21; w++) for (let h = 2; h <= 20; h++) {
+    const p = pictures(COUNT, w, h), size = `${w}x${h}: ${JSON.stringify(p)}`;
+    assert.ok(p.cols * p.rows <= COUNT, size);
+    assert.ok(p.side >= Math.min(w, h, 2.5) * 0.6, size); // next to each other in a tile of 3 by 2, say
+    if (Math.min(w, h) >= 5) assert.ok(p.side >= 2.5, size);
+    const shape = w / p.cols / (h / p.rows);
+    assert.ok(shape >= 0.45 && shape <= 1.6, size);
+    assert.equal(p.shape, "", size);
+  }
+});
+
+test("low and wide is a row, tall and narrow a column, and all cards are there once they fit", () => {
+  const shape = (n, w, h) => { const { cols, rows } = pictures(n, w, h); return `${cols}x${rows}`; };
+  assert.equal(shape(12, 2, 2), "1x1");
+  assert.equal(shape(12, 12, 2), "6x1");
+  assert.equal(shape(12, 12, 3), "4x1");
+  assert.equal(shape(12, 2, 12), "1x6");
+  assert.equal(shape(12, 6, 6), "2x2");
+  assert.equal(shape(12, 12, 20), "3x4");
+  assert.equal(shape(12, 21, 12), "6x2");
+});
+
+test("one card in a long tile keeps its shape, and its word gets the rest", () => {
+  assert.equal(pictures(1, 12, 2).shape, "beside");
+  assert.equal(pictures(1, 2, 12).shape, "below");
+  assert.equal(pictures(1, 6, 6).shape, "");
+  assert.equal(pictures(1, 3, 2).shape, "", "no room for a word next to it");
 });

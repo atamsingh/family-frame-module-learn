@@ -139,6 +139,27 @@ export function wanted({ state, library }) {
   return new Set((library?.cards ?? []).filter((c) => ids.has(c.id)).flatMap((c) => [c.video, c.still, ...Object.values(c.words).flatMap((w) => [w.audio, w.story])]).filter(Boolean));
 }
 
+const EASY = 2.5; // cells: a picture that's easy to see and to hit
+
+/**
+ * Rows and columns for a tile that's `width` by `height` cells, with `n` cards to choose from. Pictures that are easy to hit come first,
+ * then as many of them as there's room for, and then the shape that shows most of them. A tile never has empty places: cards that don't fit
+ * get their turn later. The stills are tall, with what matters in a square in the middle, so other shapes than about that are for when
+ * there's no other way.
+ */
+export function pictures(n, width, height) {
+  let best;
+  for (let rows = 1; rows <= n; rows++) for (let cols = 1; cols * rows <= n; cols++) {
+    const w = width / cols, h = height / rows, side = Math.min(w, h);
+    const odd = Math.max(w / h / 1.3, h / w / 2, 1);
+    const score = [-odd, Math.min(side, EASY), cols * rows, Math.min(w, h * 0.85)];
+    const differs = best && score.findIndex((v, i) => Math.abs(v - best.score[i]) > 1e-6);
+    if (!best || (differs >= 0 && score[differs] > best.score[differs])) best = { cols, rows, w, h, score };
+  }
+  const { cols, rows, w, h } = best;
+  return { cols, rows, side: Math.min(w, h), shape: w > h * 1.6 && w > h + 1.3 ? "beside" : h > w * 2.4 ? "below" : "" };
+}
+
 /** Rows and columns for `n` cards in a space, with the cards as big as they can be. */
 export function arrange(n, width, height) {
   let best = { cols: 1, rows: n, size: 0 };
@@ -396,7 +417,7 @@ async function readLibrary(age) {
 
 // ---------------------------------------------------------------- 3. Tending
 
-const watching = new Set(); // the views on this wall: { age, language, since, tell }
+const watching = new Set(); // the views on this wall: { age, language, since, tell }, and `moment`: how long it has to be there before we fetch
 let alone = 0; // when the last one left
 let playing = 0; // open pages. Cards don't change under a child's nose
 let tending = false, tendAgain = false, tries = 0, timer;
@@ -441,7 +462,10 @@ async function tend() {
 }
 
 /** Returns how long to wait before looking again. */
-async function tendTo({ age, language, since }) {
+async function tendTo({ age, language, since, moment = 0 }) {
+  // Someone who drags a tile's corner in the builder makes a new one for every size on the way.
+  const young = moment - (performance.now() - since);
+  if (young > 0) return young;
   const s = await store();
   const place = async () => {
     if (!(await change(({ state, library }, now) => library && settle(state, library.cards, age, now)))) return;
@@ -467,6 +491,7 @@ async function tendTo({ age, language, since }) {
 
     // The small ones first: pictures, then voices.
     for (const url of [...cards.map((c) => c.still), ...cards.flatMap((c) => [wordFor(c, language).audio, wordFor(c, language).story])]) {
+      if (![...watching].some((v) => v.age === age)) return HOUR;
       await get(url);
       if (problems > 1) return soon;
     }
@@ -524,6 +549,15 @@ const css = `
 
   .tile { padding: .5em; display: flex; flex-direction: column; gap: .3em; }
   .tile .cards { flex: 1; }
+  .tile .face img { object-position: 50% 40%; } /* nearly square, so a little higher, or heads go missing */
+  .tile .note.wide { font-size: max(1em, 9px); }
+  .tile .card b { padding-top: 1em; }
+  /* Few cards in a long tile: the picture keeps its shape, and the word gets the rest */
+  .beside .face { right: auto; width: 100cqh; }
+  .below .face { bottom: auto; height: 177cqw; }
+  .tile .beside b, .tile .below b { padding: .2em; background: none; line-height: 1.15; }
+  .tile .beside b { align-self: center; width: auto; margin-left: 100cqh; }
+  .tile .below b { align-self: center; margin-top: 177cqw; }
   .note { margin: 0; color: var(--dim); font-size: max(.8em, 9px); line-height: 1.25; text-align: center; }
 
   .page { padding: .6em; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6em; }
@@ -621,8 +655,18 @@ function fit(node, most) {
   }
 }
 
-/** A grid of cards to press. `draw(cards)` keeps a card where it is if it's still there. */
-function board(node, { language, words, urls, press }) {
+/** The word on a tile's picture: as big as fits, from `most` em down to `least`, or not there at all. It's for the grown-ups, and never cut. */
+function caption({ button, label }, most, least, share) {
+  label.hidden = false;
+  for (let size = most; size >= least; size *= 0.92) {
+    label.style.fontSize = `${size}em`;
+    if (label.scrollWidth <= label.clientWidth && label.offsetHeight <= button.clientHeight * share) return;
+  }
+  label.hidden = true;
+}
+
+/** A grid of cards to press. `write(place)` makes the word fit. */
+function board(node, { language, write, urls, press }) {
   const places = [];
   return {
     places,
@@ -641,15 +685,15 @@ function board(node, { language, words, urls, press }) {
       paint(place.face, card, urls);
       place.button.setAttribute("aria-label", word.name);
       place.label.textContent = word.name;
-      place.label.hidden = !words;
-      if (words) fit(place.label, 1.5);
+      place.button.style.background = card.color; // around a picture that doesn't fill it
+      write(place);
     },
     shape(cols, rows) {
       node.style.setProperty("--cols", cols);
       node.style.setProperty("--rows", rows);
     },
     keepFirst(n) { places.splice(n).forEach((p) => { urls.drop(p.face); p.button.remove(); }); },
-    fit() { if (words) places.forEach((p) => fit(p.label, 1.5)); },
+    fit() { places.forEach(write); },
   };
 }
 
@@ -669,9 +713,15 @@ export function mount(el, frame) {
 function tile(el, frame, about, urls, stops) {
   el.innerHTML = `<style>${css}</style><div class="tile"><div class="cards"></div><p class="note" hidden></p></div>`;
   const note = el.querySelector(".note");
-  const cols = Math.max(1, Math.floor(frame.cols / 3)), rows = Math.max(1, Math.floor(frame.rows / 5));
-  const grid = board(el.querySelector(".cards"), {
-    language: about.language, words: frame.cols > 2 && frame.rows > 2, urls,
+  const place = el.querySelector(".cards");
+  let plan = { cols: 1, rows: 1, side: 0, shape: "" };
+  const grid = board(place, {
+    language: about.language, urls,
+    write(p) {
+      if (plan.side < 2.1 && !plan.shape) p.label.hidden = true; // so small that the word would cover the picture
+      else if (plan.shape) caption(p, 8, 0.45, 1);
+      else caption(p, Math.min(plan.side * 0.55, 2.4), 0.7, 0.36);
+    },
     press(card) {
       if (frame.example) return frame.openFull();
       paused = null;
@@ -679,7 +729,6 @@ function tile(el, frame, about, urls, stops) {
       frame.openFull({ card: card.id });
     },
   });
-  grid.shape(cols, rows);
 
   let all = [], next = 0;
   /** The next card that isn't on the tile, going round. */
@@ -691,17 +740,24 @@ function tile(el, frame, about, urls, stops) {
     }
     return null;
   };
-  const draw = ({ cards, none }) => {
+  let shown = null;
+  const draw = (what) => {
+    const { cards, none } = (shown = what);
     all = cards;
-    for (let i = 0; i < Math.min(cols * rows, cards.length); i++) {
+    const text = none ? nothingYet(about.age) : cards === BUILT_IN && unreachable ? noInternet : "";
+    note.textContent = text;
+    note.hidden = !text || frame.rows < 4 || frame.cols < 4; // there the pictures need the room, and the page says it too
+    note.classList.toggle("wide", frame.cols >= 8);
+    // What there really is, with the note and the family's space between tiles taken off.
+    plan = pictures(cards.length, (place.clientWidth || frame.cols * frame.cell) / frame.cell, (place.clientHeight || frame.rows * frame.cell) / frame.cell);
+    grid.shape(plan.cols, plan.rows);
+    place.className = `cards ${plan.shape}`;
+    grid.keepFirst(plan.cols * plan.rows);
+    for (let i = 0; i < plan.cols * plan.rows; i++) {
       const same = grid.places[i] && cards.find((c) => c.id === grid.places[i].card.id);
       const card = same ?? following();
       if (card) grid.put(i, card);
     }
-    grid.keepFirst(cards.length);
-    const text = none ? nothingYet(about.age) : cards === BUILT_IN && unreachable ? noInternet : "";
-    note.textContent = text;
-    note.hidden = !text || frame.rows < 4;
     grid.fit();
   };
   if (frame.example) {
@@ -722,13 +778,13 @@ function tile(el, frame, about, urls, stops) {
   // One picture at a time makes room for the next, so all of them get a turn.
   let turn = 0;
   const round = setInterval(() => {
-    if (!el.querySelector(".cards").offsetWidth) return; // the wall is hidden while a page is open
+    if (!place.offsetWidth) return; // the wall is hidden while a page is open
     const card = grid.places.length && following();
     if (card) grid.put(turn++ % grid.places.length, card);
   }, 40 * SECOND);
-  const seen = new ResizeObserver(() => grid.fit()); // words can't be measured while the wall is hidden
-  seen.observe(el.querySelector(".cards"));
-  stops.push(() => { closed = true; clearTimeout(wait); clearInterval(round); seen.disconnect(); }, watch({ ...about, tell: refresh }));
+  const seen = new ResizeObserver(() => shown && place.offsetWidth && draw(shown)); // nothing can be measured while the wall is hidden
+  seen.observe(place);
+  stops.push(() => { closed = true; clearTimeout(wait); clearInterval(round); seen.disconnect(); }, watch({ ...about, moment: SECOND, tell: refresh }));
   refresh();
   return grid;
 }
@@ -769,7 +825,7 @@ function page(el, frame, about, urls, stops) {
 
   // ---- all pictures
 
-  const grid = board(find(".cards"), { language: about.language, words: true, urls, press(c) { chose(c); play(c); } });
+  const grid = board(find(".cards"), { language: about.language, write: (p) => fit(p.label, 1.5), urls, press(c) { chose(c); play(c); } });
   const drawAll = () => {
     const { cols, rows } = arrange(list.length, frame.cols, frame.rows - 1.5);
     grid.shape(cols, rows);

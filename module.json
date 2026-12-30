@@ -2,10 +2,10 @@
   "id": "learn",
   "name": "Learn",
   "description": "Big pictures for small children. Tap one to watch it move and hear its name, in English or Punjabi. About 12 cards at a time, and the ones nobody opens make room for new ones.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contract": 1,
   "views": [
-    { "id": "cards", "sizes": ["6x6", "12x6", "12x10", "6x4", "4x4", "3x4", "2x2"] },
+    { "id": "cards", "sizes": ["6x6", "12x6", "12x10", "6x4", "4x4", "3x4", "2x2", "12x2"], "min": "2x2", "max": "21x20" },
     { "id": "page", "sizes": ["full"] }
   ],
   "settings": [
