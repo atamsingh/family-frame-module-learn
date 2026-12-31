@@ -126,3 +126,7 @@ licence is in [font-license.txt](font-license.txt).
 
 The module has the eight covers inside (190 KB), for choosing a size, for a new screen without internet, and for these pictures.
 `npm run pictures` in the frame's repo makes `views.png`, saved here as a smaller JPEG. The others are screenshots of a real frame.
+
+## Licence
+
+[MIT](LICENSE). The Punjabi letters inside `views.js` have their own, in [font-license.txt](font-license.txt).
