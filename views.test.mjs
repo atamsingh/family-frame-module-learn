@@ -1,7 +1,7 @@
 // Which groups and cards there are, which language, what stays on a screen, and how covers are laid out. Run with: node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { KEEP, LIBRARY, LIMIT, beside, dropOldest, groupsFor, languagesIn, layout, learned, short, speaks, tidy, understand, usable, wanted, wordFor } from "./views.js";
+import { KEEP, LIBRARY, LIMIT, beside, complete, dropOldest, groupsFor, languagesIn, layout, learned, short, speaks, tidy, understand, usable, wanted, wordFor } from "./views.js";
 
 const NOW = Date.UTC(2027, 0, 1), DAY = 86_400_000;
 const EN = { id: "en", name: "English" }, PA = { id: "pa", name: "ਪੰਜਾਬੀ" }, FR = { id: "fr", name: "Français" };
@@ -157,4 +157,15 @@ test("all eight groups are there from about 6 by 6, and the page has all of any 
   assert.equal(rows(8, 11.7, 3.7), "4 4");
   assert.equal(rows(8, 11.7, 17), "2 2 2 2");
   for (let n = 1; n < 60; n++) assert.equal(layout(n, 11.7, 17, true).rows.reduce((a, b) => a + b), n);
+});
+
+test("a video needs the internet until everything from where it is up to its end is here", () => {
+  const at = (currentTime, ...parts) => complete({ currentTime, duration: 10.04, buffered: { length: parts.length, start: (i) => parts[i][0], end: (i) => parts[i][1] } });
+  assert.equal(at(0), false);
+  assert.equal(at(0, [0, 4]), false);
+  assert.equal(at(0, [0, 10]), true); // sound and picture don't end at exactly the same moment
+  assert.equal(at(6, [0, 2], [5.9, 10.04]), true); // went on halfway, after the page was drawn again
+  assert.equal(at(3, [0, 4], [5, 10.04]), false);
+  assert.equal(at(3, [3.05, 10.04]), true);
+  assert.equal(complete({ currentTime: 0, duration: NaN, buffered: { length: 0 } }), false); // nothing has arrived
 });

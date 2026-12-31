@@ -101,6 +101,12 @@ const filesOf = (c) => [c.still, ...Object.values(c.words).flatMap((w) => [w.aud
 /** The addresses of all files that should stay: the covers, and the groups that were opened. Everything else can go. */
 export const wanted = ({ opened, library }) => new Set([...library.sets.map((s) => s.cover), ...library.cards.filter((c) => c.set in opened).flatMap(filesOf)]);
 
+/** Whether a video has everything up to its end, so it doesn't need the internet any more. */
+export function complete({ buffered, currentTime, duration }) {
+  for (let i = 0; i < buffered.length; i++) if (buffered.start(i) <= currentTime + 0.1 && buffered.end(i) >= duration - 0.3) return true;
+  return false;
+}
+
 const EASY = 1.7; // cells: a cover that's easy to see and to hit
 
 /**
@@ -288,45 +294,53 @@ async function change(job) {
 let plays;
 const canPlay = () => (plays ??= document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"') !== "");
 
-async function request(url, patience, cache) {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), patience);
+async function request(url, patience, cache, signal) {
+  const stop = new AbortController(), abort = () => stop.abort();
+  const timer = setTimeout(abort, patience);
+  signal?.addEventListener("abort", abort);
+  if (signal?.aborted) abort();
   try {
     const r = await fetch(url, { signal: stop.signal, credentials: "omit", cache });
     if (!r.ok) throw Object.assign(new Error(`${r.status} for ${url}`), { gone: r.status === 404 || r.status === 410 });
     return await r.blob(); // inside the try, so a download that stops halfway fails here
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
 }
 
 const coming = new Map(); // address -> promise, so two tiles never fetch the same file twice
-const failed = new Map(); // address -> { times, until, gone }, to leave a file that fails alone for longer each time
+const failed = new Map(); // address -> { times, until }, to leave a file that fails alone for longer each time
+const resting = (url) => performance.now() < failed.get(url)?.until;
+function failing(url, gone = false) {
+  const times = (failed.get(url)?.times ?? 0) + 1;
+  failed.set(url, { times, until: performance.now() + (gone ? HOUR : Math.min(MINUTE * 4 ** (times - 1), DAY)) });
+}
 
-/** A file from this screen, or else from the library: then it's saved for next time. `null` if it can't be had now. */
-function file(url) {
+/** A file, if it's on this screen. */
+const saved = async (url, s) => (url && (await (s ?? (await store())).get(url).catch(() => null))) ?? spare.get(url);
+
+/** A file from this screen, or else from the library: then it's saved for next time. `null` if it can't be had now. `signal` breaks it off. */
+function file(url, signal) {
   if (!url) return Promise.resolve(null);
   if (!coming.has(url)) {
-    const saved = async (s) => (await s.get(url).catch(() => null)) ?? spare.get(url);
     coming.set(url, store()
-      .then(async (s) => (await saved(s)) ?? s.once(url, async () => (await saved(s)) ?? download(s, url)))
-      .catch((e) => (console.warn("learn:", e.message), null))
+      .then(async (s) => (await saved(url, s)) ?? s.once(url, async () => (await saved(url, s)) ?? download(s, url, signal)))
+      .catch((e) => { if (!signal?.aborted) console.warn("learn:", e.message); return null; })
       .finally(() => coming.delete(url)));
   }
   return coming.get(url);
 }
 
-async function download(s, url) {
-  const before = failed.get(url);
-  if (before && performance.now() < before.until) return null;
+async function download(s, url, signal) {
+  if (resting(url)) return null;
   let blob;
   const saves = await saving();
   try {
     // What we save ourselves needn't be in the browser's own cache as well. What we can't save should be.
-    blob = await request(url, 4 * MINUTE, saves ? "no-store" : "default");
+    blob = await request(url, 4 * MINUTE, saves ? "no-store" : "default", signal);
   } catch (e) {
-    const times = (before?.times ?? 0) + 1;
-    failed.set(url, { times, gone: e.gone, until: performance.now() + (e.gone ? HOUR : Math.min(MINUTE * 4 ** (times - 1), DAY)) });
+    if (!signal?.aborted) failing(url, e.gone);
     throw e;
   }
   failed.delete(url);
@@ -409,6 +423,8 @@ function keepUp() {
 
 // ---------------------------------------------------------------- 3. Drawing
 
+const BLUR = 28; // px, the picture around a video on a wide screen
+
 const css = `
   button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border: 0; padding: 0; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -453,7 +469,8 @@ const css = `
   .player { position: absolute; inset: 0; container-type: size; overflow: hidden; background: #000; color: #fff; }
   .player > :not(.buttons) { pointer-events: none; }
   .player .face > *, video { object-fit: contain; }
-  .player .behind { filter: blur(28px) brightness(.6); scale: 1.12; }
+  .player .behind { scale: 1.12; }
+  .player .behind > :not(canvas) { filter: blur(${BLUR}px) brightness(.6); }
   .player .behind > *, .fills .face > *, .fills video { object-fit: cover; }
   .fills .behind { display: none; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
@@ -493,10 +510,24 @@ const icons = {
 };
 
 /**
+ * The picture small, dark and blurred already, so a screen that draws everything again for each frame of the video needn't blur it each time.
+ * Safari has no filter for drawing, so there it stays a picture, and the styles do it.
+ */
+function blurred(img, { clientWidth, clientHeight }) {
+  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+  if (!pen?.filter) return img;
+  canvas.width = 180;
+  canvas.height = Math.round((180 * img.naturalHeight) / img.naturalWidth);
+  pen.filter = `blur(${BLUR / Math.max(clientWidth / canvas.width, clientHeight / canvas.height, 1)}px) brightness(.6)`;
+  pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/**
  * Shows a picture in `box`. What was there stays until the new one is ready, or for a moment at most: then it's the small one that
  * comes with the module, or an emoji on its colour.
  */
-function paint(box, { picture, small, emoji, color }) {
+function paint(box, { picture, small, emoji, color, blur }) {
   const key = picture ?? small ?? emoji;
   if (box.key === key && !box.missing) return;
   box.key = key;
@@ -515,7 +546,7 @@ function paint(box, { picture, small, emoji, color }) {
     await img.decode();
     if (box.key !== key || there) return;
     there = final;
-    put(img);
+    put(blur ? blurred(img, box) : img);
   };
   const meanwhile = () => {
     if (there || box.key !== key) return;
@@ -701,6 +732,7 @@ function page(el, frame, { age, language: setting }, stops) {
   const voice = new Audio();
 
   const STILL = 10 * SECOND; // how long a picture stays without its video
+  const MOMENT = 3 * SECOND; // and a video that's over, when the next one is nearly here
   const SOFT = 0.2; // the video, while the word is spoken
   const HOME = 5 * MINUTE; // without a touch
 
@@ -709,6 +741,7 @@ function page(el, frame, { age, language: setting }, stops) {
   let stay = false, sound = true, refused = false; // refused: the browser wants a tap first
   let closed = false, left = false, touched = performance.now();
   let turn = 0; // goes up with every card, so what belonged to the last one stops
+  let began = 0; // when this card did
   let timers = [];
   const after = (ms, job) => { const id = setTimeout(job, ms); timers.push(id); return id; };
 
@@ -780,19 +813,23 @@ function page(el, frame, { age, language: setting }, stops) {
     video.muted = quiet || (speaking && Math.abs(video.volume - SOFT) > 0.01);
   };
 
+  /** Lets go of the video or the voice completely: a small screen can only have one or two. This also ends its download. */
+  const release = (player) => {
+    for (const event of ["playing", "waiting", "canplaythrough", "progress", "timeupdate", "ended", "error"]) player[`on${event}`] = null;
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    drop(player);
+  };
   const stop = () => {
     turn++;
     said++;
     timers.forEach(clearTimeout);
     timers = [];
-    video.onplaying = video.onended = video.onerror = voice.onended = voice.onerror = null;
-    // Let go of both completely: a small screen can only have one or two.
-    for (const player of [video, voice]) {
-      player.pause();
-      player.removeAttribute("src");
-      player.load();
-      drop(player);
-    }
+    fetching?.stop.abort();
+    fetching = null;
+    release(video);
+    release(voice);
     speaking = false;
     player.classList.remove("on");
   };
@@ -819,7 +856,7 @@ function page(el, frame, { age, language: setting }, stops) {
   const paintCard = () => {
     const picture = { picture: card.still, emoji: card.emoji, color: card.color };
     paint(still, picture);
-    if (!player.classList.contains("fills")) paint(behind, picture);
+    if (!player.classList.contains("fills")) paint(behind, { ...picture, blur: true });
   };
 
   function play(next, from = 0) {
@@ -827,16 +864,22 @@ function page(el, frame, { age, language: setting }, stops) {
     spokeAt = -Infinity;
     const mine = turn, on = () => mine === turn && !closed;
     card = next;
+    began = performance.now();
     paintCard();
     describe();
     spoken(); // ready before the video is
-    fetching ??= ahead().catch((e) => console.warn("learn:", e)).finally(() => { fetching = null; });
     let shown = "waiting"; // then "video" or "still"
     let over; // when a picture without a video has been there long enough
+    let stuck; // when nothing has happened to the video for too long
+    let held; // when it has waited long enough for the internet
 
-    const finished = () => {
+    const finished = async () => {
       if (!on()) return;
-      if (!stay && group.cards.length > 1) return go(1);
+      if (!stay && group.cards.length > 1) {
+        // The next one is nearly here? Then a moment longer on this one is better than breaking it off and getting it again.
+        if (fetching && fetching.ready - performance.now() < MOMENT) await Promise.race([fetching.done, sleep(MOMENT)]);
+        return on() && go(1);
+      }
       if (shown !== "video") return play(card);
       fresh = true;
       video.currentTime = 0;
@@ -846,10 +889,14 @@ function page(el, frame, { age, language: setting }, stops) {
     const withoutVideo = () => {
       if (!on() || shown === "still") return;
       shown = "still";
+      clearTimeout(stuck);
+      clearTimeout(held);
+      release(video);
       player.classList.remove("on");
       say(file(wordFor(card, language).story).then((b) => b ?? spoken()));
       clearTimeout(over);
       over = after(STILL, finished);
+      ahead();
     };
 
     let fresh = true; // starting from the beginning, rather than going on after a hitch
@@ -861,30 +908,55 @@ function page(el, frame, { age, language: setting }, stops) {
         return video.play().catch(withoutVideo);
       });
     };
-    file(canPlay() && card.video).then((blob) => {
+    const url = canPlay() && card.video;
+    saved(url).then((blob) => {
       if (!on()) return;
-      if (!blob) return withoutVideo();
-      clearTimeout(waiting);
-      clearTimeout(over);
-      shown = "video";
-      video.src = address(video, blob);
-      mix(); // the word may have started over the picture
-      if (from) video.currentTime = from;
-      video.onplaying = () => {
-        if (!on() || !fresh) return;
-        fresh = false;
+      if (!blob && (!url || resting(url))) return withoutVideo();
+      /** Something came in, or it plays. Slow is fine, as long as it goes on. */
+      const alive = () => {
         clearTimeout(stuck);
+        stuck = after(6 * SECOND, () => (document.hidden ? alive() : withoutVideo()));
+        if (!fresh && complete(video)) ahead();
+      };
+      let hurry = false;
+      /** Comes in slower than it plays? Then one wait, until the browser expects to reach the end, is better than a hitch every second. */
+      const hold = () => {
+        if (hurry || video.readyState > 3 || complete(video)) return false;
+        video.pause();
+        clearTimeout(held);
+        held = after(8 * SECOND, () => { hurry = true; start(); });
+        return true;
+      };
+      video.oncanplaythrough = () => {
+        clearTimeout(held);
+        if (video.paused && !video.ended) start();
+      };
+      video.onwaiting = () => fresh || hold();
+      video.onplaying = () => {
+        if (!on() || !fresh || hold()) return;
+        fresh = false;
+        shown = "video";
+        failed.delete(url);
+        clearTimeout(waiting);
+        clearTimeout(over);
         player.classList.add("on");
         // Not over a video that sings it, not twice in a row, and not again in the middle.
         if (!wordFor(card, language).sung && !from && performance.now() - spokeAt > 3 * SECOND) say(spoken());
         from = 0;
       };
+      video.onprogress = video.ontimeupdate = alive;
       video.onended = finished;
-      video.onerror = withoutVideo;
-      const stuck = after(6 * SECOND, withoutVideo);
+      video.onerror = () => {
+        if (!blob) failing(url);
+        withoutVideo();
+      };
+      video.src = blob ? address(video, blob) : url; // one that isn't here yet plays while it loads
+      mix(); // the word may have started over the picture
+      if (from) video.currentTime = from;
+      alive();
       start();
     });
-    // Still downloading? Show the picture and say the word. The video takes over when it's here.
+    // Nothing to see yet? Show the picture and say the word. The video takes over when it can.
     const waiting = after(1.2 * SECOND, () => {
       if (shown !== "waiting") return;
       say(spoken());
@@ -895,20 +967,23 @@ function page(el, frame, { age, language: setting }, stops) {
   const at = () => group.cards.findIndex((c) => c.id === card.id);
   const go = (step) => play(group.cards[(at() + step + group.cards.length) % group.cards.length]);
 
-  let fetching = null;
-  /** Gets the cards of the open group, the next one first. Every card starts it again, so what failed gets another try. */
-  const ahead = async () => {
-    const have = new Set(await (await store()).files()), done = new Set();
-    // Without a place to keep them, only the next one: the rest would be fetched for nothing.
-    const most = (await saving()) ? Infinity : 2;
-    for (let problems = 0; group && !closed && problems < 2 && done.size < most;) {
-      const c = [...group.cards.slice(at()), ...group.cards.slice(0, at())].find((k) => !done.has(k.id));
-      if (!c) break;
-      done.add(c.id);
-      for (const url of [c.still, ...Object.values(c.words).map((w) => w.audio), canPlay() && c.video]) {
-        if (url && !have.has(url) && !(await file(url)) && !failed.get(url)?.gone) problems++;
+  let fetching = null; // the next card, while this one plays: { stop, done, ready }, and `ready` is about when it's here
+  /**
+   * Gets the next card, once this one doesn't need the internet any more. Only that one: a small screen has enough to do with a video.
+   * `stop` breaks its video off, so the card someone goes to always has the internet to itself. The rest is small.
+   */
+  const ahead = () => {
+    if (fetching) return;
+    const next = group.cards[(at() + 1) % group.cards.length]; // the same one in a group of one, which is how that gets saved
+    const stop = new AbortController(), now = performance.now();
+    const get = async () => {
+      const have = new Set(await (await store()).files().catch(() => []));
+      for (const url of [next.still, ...Object.values(next.words).map((w) => w.audio), canPlay() && next.video]) {
+        if (stop.signal.aborted) return;
+        if (url && !have.has(url)) await file(url, url === next.video ? stop.signal : undefined);
       }
-    }
+    };
+    fetching = { stop, done: get(), ready: now + (now - began) * (next.bytes / card.bytes) }; // as fast as this one came
   };
 
   let wantedGroup; // opened before its cards were known. It starts as soon as they are

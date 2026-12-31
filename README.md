@@ -40,14 +40,16 @@ appear by themselves when the library gets them.
 
 ## Internet and space
 
-- **Only the groups you open are downloaded**, 16 to 73 MB each, the next video first. All eight are 320 MB. Before that, a screen only gets the
-  covers, 3 MB.
-- **An open group is kept on that screen**, and then plays without internet.
+- **A video plays while it comes in.** Once all of it is here, the screen gets the next one, so that one starts at once.
+- **Only the groups you open are downloaded**, one video at a time. A group is 16 to 73 MB, and all eight are 320 MB. Before that, a screen only
+  gets the covers, 3 MB.
+- **What came ahead is kept on that screen**, and then plays without internet. After a group has gone round once, that's all of it. On slow
+  internet, below about 5 Mbps, less is kept or nothing: then the video that's playing needs all of it.
 - **It goes after 30 days without anyone opening it.** All of them together take at most 500 MB: when there's more, the one opened longest ago
   goes first.
 - **They go straight from the library to the screen**, not through your frame. Every screen keeps its own.
-- **If the screen is full**, older groups make room. If that isn't enough, it only fetches what's playing and the one after it, and tries again
-  a day later.
+- **If the screen is full**, older groups make room. If that isn't enough, it only remembers the last few videos until the page is
+  loaded again, and tries again a day later.
 - **If you remove Learn**, the frame clears all of it. Only on a frame with a plain `http://` address that isn't
   `localhost`, the files stay until you clear that site's data in the browser.
 
@@ -85,9 +87,9 @@ language. If the browser throws the files away, the notes go with them, so nobod
 |---|---|
 | The browser's cache, `module:learn:cards` | On `https` and `localhost`. The frame clears it when the module is removed |
 | A database in the browser, with the same name | On a plain `http` address, which has no cache |
-| Memory, 24 MB at most | When neither works. Then only the next video is fetched ahead |
+| Memory, 24 MB at most | When neither works |
 
-Windows wait for each other with `navigator.locks`, or with a note in the database where there are no locks, so a file is fetched once.
+Windows wait for each other with `navigator.locks`, or with a note in the database where there are no locks, so a file is saved once.
 
 ### Choosing
 
@@ -104,10 +106,19 @@ Plain functions at the top of `views.js`: `groupsFor`, `speaks`, `tidy`, `dropOl
 
 ### Playing
 
-- One `<video>` and one voice, which let go of their file with every card. A file is downloaded whole and then played, so it crosses the
-  network once. Until it's here there's the picture and the word.
+- One `<video>` and one voice, which let go of their file with every card.
+- A saved video plays from its file. Any other gets its address in the library, and plays while it loads. It isn't saved then: that would download
+  it again, because the browser's own cache often doesn't have all of it. It's saved when it's the next one, a round later.
+- When a video has loaded up to its end, `ahead` gets the next card: its picture, its words and its video. Nothing else is downloaded while
+  something plays. Going to another card breaks that video off, so the one on the screen always comes first. Only a video that's over waits, at
+  most 3 seconds, when the next one is nearly here.
+- Until a video starts there's the picture, and after 1.2 seconds the word. When a video comes in slower than it plays, it waits until the
+  browser expects to reach the end, for at most 8 seconds. One wait is better than a hitch every second.
+- A video is stuck when nothing came in and nothing moved for 6 seconds, at the start or halfway. Then, and when it can't be played, there's the
+  picture with a few more words, and the group goes on after 10 seconds.
 - `frame.fillScreen` gives the page the whole screen. A frame from before that shows the video in the page.
-- The videos are 9 by 16. A screen up to 7 by 10 is filled, and a wider one has all of the video in the middle, over the same picture blurred.
+- The videos are 9 by 16. A screen up to 7 by 10 is filled, and a wider one has all of the video in the middle, over the same picture blurred. That one
+  is blurred once, on a small canvas, and not by a style that the screen may work out again for every frame.
 - The word starts when the video really starts, with the video at 20%. Where a page can't set the volume, as on an iPhone, the video is silent for
   that second. Nothing is said over a video that sings the word itself.
 - With the sound off, everything plays muted, so turning it on works halfway.

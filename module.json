@@ -2,7 +2,7 @@
   "id": "learn",
   "name": "Learn",
   "description": "Animals, birds, food, clothes and the rooms of a home, for small children. Tap a group and its videos play one after another, over the whole screen. Hear every word in English or Punjabi.",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "contract": 1,
   "views": [
     { "id": "cards", "sizes": ["6x6", "6x8", "12x4", "12x10", "6x4", "4x4", "2x2", "12x2"], "min": "2x2", "max": "21x20" },
